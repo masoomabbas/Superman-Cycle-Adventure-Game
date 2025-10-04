@@ -1,0 +1,2285 @@
+Superman Cycle Adventure Game<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Superman Cycle Adventure</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #hud {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid #FFD700;
+            min-width: 80px;
+            backdrop-filter: blur(5px);
+            font-size: 8px;
+        }
+        #missionPanel {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid #00FF00;
+            text-align: right;
+            min-width: 100px;
+            backdrop-filter: blur(5px);
+            font-size: 8px;
+        }
+        #radar {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 50%;
+            border: 1px solid #00FF00;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #00FF00;
+            font-weight: bold;
+            backdrop-filter: blur(5px);
+            font-size: 8px;
+        }
+        #gameStart {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            padding: 10px;
+        }
+        #instructions {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            padding: 10px;
+        }
+        #levelUpScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+        }
+        #upgradeShop {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #FFD700;
+            display: none;
+            flex-direction: column;
+            z-index: 100;
+            text-align: center;
+            min-width: 200px;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            font-size: 24px;
+            color: #FFD700;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #FF0000;
+        }
+        h2 {
+            font-size: 18px;
+            color: #00FF00;
+            margin-bottom: 10px;
+        }
+        h3 {
+            font-size: 16px;
+            color: #FFD700;
+            margin-bottom: 8px;
+        }
+        p {
+            font-size: 12px;
+            margin-bottom: 10px;
+            max-width: 400px;
+            line-height: 1.4;
+        }
+        button {
+            background: linear-gradient(135deg, #FF0000, #FF8C00);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin: 5px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px #FF0000;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px #FF4500;
+        }
+        .mission-title {
+            font-size: 10px;
+            font-weight: bold;
+            color: #FFD700;
+            margin-bottom: 4px;
+        }
+        .signal-info {
+            font-size: 12px;
+            color: #00FF00;
+            margin-top: 4px;
+        }
+        .stat {
+            margin: 2px 0;
+            font-size: 8px;
+        }
+        #treasureAlert {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #FFD700;
+            display: none;
+            z-index: 50;
+            text-align: center;
+        }
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .upgrade-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 6px 0;
+            padding: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+        .upgrade-button {
+            padding: 4px 8px;
+            font-size: 10px;
+        }
+        #environmentToggle {
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 6px 12px;
+            border-radius: 30px;
+            border: 1px solid #00AAFF;
+            color: white;
+            pointer-events: auto;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            font-size: 10px;
+        }
+        #timeDisplay {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 3px 8px;
+            border-radius: 15px;
+            border: 1px solid #FFD700;
+            color: #FFD700;
+            backdrop-filter: blur(5px);
+            font-size: 10px;
+        }
+        .xp-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            margin: 2px 0;
+            overflow: hidden;
+        }
+        .xp-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #00FF00, #FFFF00);
+            border-radius: 3px;
+            transition: width 0.5s;
+        }
+        .instructions-content {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #FFD700;
+            max-width: 400px;
+            text-align: left;
+        }
+        .instructions-content h2 {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .instructions-content ul {
+            margin-left: 15px;
+            margin-bottom: 15px;
+        }
+        .instructions-content li {
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        #mobileControls {
+            position: absolute;
+            bottom: 80px;
+            width: 100%;
+            display: none;
+            justify-content: space-between;
+            padding: 0 15px;
+            pointer-events: none;
+        }
+        .mobile-btn {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            color: white;
+            pointer-events: auto;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        .mobile-joystick {
+            width: 80px;
+            height: 80px;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+        #androidBtn {
+            margin-top: 15px;
+            background: linear-gradient(135deg, #3DDC84, #34A853);
+            box-shadow: 0 0 10px #3DDC84;
+        }
+        #victoryScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+        }
+        .victory-animation {
+            animation: victory 2s ease-out;
+        }
+        @keyframes victory {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #fff;
+            animation: firework 1.5s ease-out forwards;
+        }
+        @keyframes firework {
+            0% { transform: translate(0, 0); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
+        }
+        #audioToggle {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 6px 12px;
+            border-radius: 30px;
+            border: 1px solid #00AAFF;
+            color: white;
+            pointer-events: auto;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="ui">
+            <div id="hud">
+                <div class="stat">Level: <span id="level">1</span></div>
+                <div class="stat">XP: <span id="xp">0</span>/<span id="xpNeeded">100</span></div>
+                <div class="xp-bar"><div id="xpProgress" class="xp-progress" style="width: 0%"></div></div>
+                <div class="stat">Gold: <span id="goldCount">0</span></div>
+                <div class="stat">Diamonds: <span id="diamondCount">0</span></div>
+                <div class="stat">Speed: <span id="speed">0</span> km/h</div>
+                <div class="stat">Treasures: <span id="treasuresFound">0</span>/<span id="totalTreasures">10</span></div>
+                <div class="stat">Score: <span id="score">0</span></div>
+                <div class="stat">Coins: <span id="coins">100</span></div>
+            </div>
+            
+            <div id="missionPanel">
+                <div class="mission-title">MISSION: Find Gold in Desert Caves</div>
+                <div class="signal-info">SIGNAL: <span id="signalDistance">2.1</span> KM</div>
+                <div class="stat">Environment: <span id="environmentName">Desert</span></div>
+                <div class="stat">Difficulty: <span id="difficulty">Easy</span></div>
+            </div>
+            
+            <div id="radar">
+                <div id="radarDisplay">RADAR</div>
+            </div>
+            
+            <button id="environmentToggle">Switch to Forest</button>
+            <div id="timeDisplay">DAY</div>
+            <button id="audioToggle">🔊 SOUND ON</button>
+            
+            <div id="treasureAlert">
+                <h3>Treasure Found!</h3>
+                <p>You discovered <span id="treasureType">gold</span>!</p>
+                <p>+<span id="xpGained">10</span> XP</p>
+            </div>
+            
+            <div id="mobileControls">
+                <div class="mobile-joystick" id="joystick"></div>
+                <div style="display: flex; flex-direction: column; align-items: center;">
+                    <div class="mobile-btn" id="jumpBtn">⬆️</div>
+                    <div style="display: flex;">
+                        <div class="mobile-btn" id="leftBtn">⬅️</div>
+                        <div class="mobile-btn" id="rightBtn">➡️</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="gameStart">
+            <h1>Superman Cycle Adventure</h1>
+            <h2>Ultimate Gold & Diamond Quest</h2>
+            <p>Embark on an epic journey with Superman to find treasures for poor families!</p>
+            <button id="startButton" class="pulse">START MISSION</button>
+            <button id="instructionsButton">VIEW INSTRUCTIONS</button>
+            <button id="androidBtn">MOBILE VERSION</button>
+        </div>
+        
+        <div id="instructions">
+            <div class="instructions-content">
+                <h2>Game Instructions</h2>
+                <h3>Controls:</h3>
+                <ul>
+                    <li><strong>WASD / Arrow Keys:</strong> Move Superman's Cycle</li>
+                    <li><strong>SPACE:</strong> Jump over obstacles</li>
+                    <li><strong>SHIFT:</strong> Boost speed</li>
+                    <li><strong>E:</strong> Toggle Radar</li>
+                    <li><strong>T:</strong> Change Environment</li>
+                    <li><strong>N:</strong> Toggle Day/Night</li>
+                    <li><strong>U:</strong> Open Upgrade Shop</li>
+                </ul>
+                <h3>Objectives:</h3>
+                <ul>
+                    <li>Find all gold and diamond treasures in each level</li>
+                    <li>Collect coins to purchase upgrades</li>
+                    <li>Level up by gaining experience points</li>
+                    <li>Complete missions to help poor families</li>
+                </ul>
+                <h3>Tips:</h3>
+                <ul>
+                    <li>Use the radar to locate nearby treasures</li>
+                    <li>Upgrade your cycle for better performance</li>
+                    <li>Watch out for environmental obstacles</li>
+                    <li>Complete levels quickly for bonus points</li>
+                </ul>
+                <button id="backButton">BACK TO MAIN MENU</button>
+            </div>
+        </div>
+        
+        <div id="levelUpScreen">
+            <h1>LEVEL UP!</h1>
+            <h2>You reached Level <span id="newLevel">2</span></h2>
+            <p>New abilities unlocked! Continue your heroic journey!</p>
+            <button id="continueLevel">CONTINUE ADVENTURE</button>
+        </div>
+        
+        <div id="victoryScreen">
+            <h1 class="victory-animation">MISSION ACCOMPLISHED!</h1>
+            <h2 class="victory-animation">You've helped many families!</h2>
+            <div class="victory-animation">
+                <p>Level Complete: <span id="victoryLevel">1</span></p>
+                <p>Treasures Found: <span id="victoryTreasures">0</span>/<span id="victoryTotal">10</span></p>
+                <p>Score: <span id="victoryScore">0</span></p>
+                <p>Coins Earned: <span id="victoryCoins">0</span></p>
+            </div>
+            <button id="nextLevel" class="victory-animation">NEXT LEVEL</button>
+        </div>
+        
+        <div id="upgradeShop">
+            <h2>Superman Upgrade Shop</h2>
+            <div class="upgrade-item">
+                <div>Speed Boost<br><small>Increase max speed</small></div>
+                <button class="upgrade-button" id="speedUpgrade">Buy (50 coins)</button>
+            </div>
+            <div class="upgrade-item">
+                <div>Radar Range<br><small>Increase detection range</small></div>
+                <button class="upgrade-button" id="radarUpgrade">Buy (75 coins)</button>
+            </div>
+            <div class="upgrade-item">
+                <div>Jump Height<br><small>Jump over obstacles</small></div>
+                <button class="upgrade-button" id="jumpUpgrade">Buy (60 coins)</button>
+            </div>
+            <div class="upgrade-item">
+                <div>Superman Vision<br><small>See through walls</small></div>
+                <button class="upgrade-button" id="visionUpgrade">Buy (100 coins)</button>
+            </div>
+            <div class="upgrade-item">
+                <div>Flight Ability<br><small>Limited flight power</small></div>
+                <button class="upgrade-button" id="flightUpgrade">Buy (200 coins)</button>
+            </div>
+            <div class="upgrade-item">
+                <div>Laser Eyes<br><small>Break obstacles</small></div>
+                <button class="upgrade-button" id="laserUpgrade">Buy (150 coins)</button>
+            </div>
+            <button id="closeShop">Close Shop</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let scene, camera, renderer, cycle, superman;
+        let goldCount = 0, diamondCount = 0;
+        let treasuresFound = 0;
+        let totalTreasures = 10;
+        let radarActive = false;
+        let gameStarted = false;
+        let cycleSpeed = 0;
+        let treasures = [];
+        let closestTreasure = null;
+        let lastBeepTime = 0;
+        let beepInterval = 2000;
+        let coins = 100;
+        let score = 0;
+        let currentEnvironment = 'desert';
+        let isDay = true;
+        let currentLevel = 1;
+        let xp = 0;
+        let xpNeeded = 100;
+        let cycleUpgrades = {
+            speed: 1,
+            radar: 1,
+            jump: 1,
+            vision: false,
+            flight: false,
+            laser: false
+        };
+        let isMobile = false;
+        let mobileControls = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            jump: false
+        };
+        let soundEnabled = true;
+        let obstacles = [];
+        let timeLimit = 300; // 5 minutes per level
+        let timeLeft = timeLimit;
+        let timerInterval;
+        let victoryAnimationActive = false;
+
+        // Level configurations - Made more challenging
+        const levelConfigs = {
+            1: { environment: 'desert', treasures: 10, difficulty: 'Easy', xpNeeded: 100, timeLimit: 300 },
+            2: { environment: 'desert', treasures: 15, difficulty: 'Medium', xpNeeded: 200, timeLimit: 300 },
+            3: { environment: 'forest', treasures: 20, difficulty: 'Hard', xpNeeded: 300, timeLimit: 300 },
+            4: { environment: 'forest', treasures: 25, difficulty: 'Very Hard', xpNeeded: 400, timeLimit: 300 },
+            5: { environment: 'mountains', treasures: 30, difficulty: 'Extreme', xpNeeded: 500, timeLimit: 300 }
+        };
+
+        // Sound effects
+        const sounds = {
+            background: null,
+            treasure: null,
+            levelUp: null,
+            victory: null,
+            radar: null
+        };
+
+        // Initialize the game
+        function init() {
+            // Create scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB);
+            scene.fog = new THREE.Fog(0x87CEEB, 20, 100);
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, 10);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            const gameContainer = document.getElementById('gameContainer');
+            renderer.setSize(gameContainer.clientWidth, gameContainer.clientHeight);
+            renderer.shadowMap.enabled = true;
+            gameContainer.appendChild(renderer.domElement);
+            
+            // Add lighting
+            setupLighting();
+            
+            // Create cycle and Superman
+            createCycleAndSuperman();
+            
+            // Create environment based on current level
+            createEnvironment(levelConfigs[currentLevel].environment);
+            
+            // Create treasures
+            createTreasures();
+            
+            // Create obstacles
+            createObstacles();
+            
+            // Initialize sounds
+            initSounds();
+            
+            // Start timer
+            startTimer();
+            
+            // Handle window resize
+            window.addEventListener('resize', onWindowResize);
+            
+            // Start game loop
+            animate();
+        }
+        
+        function setupLighting() {
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(50, 50, 50);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            // Add a point light for Superman's eyes
+            const eyeLight = new THREE.PointLight(0x00ffff, 1, 10);
+            eyeLight.position.set(0, 2.2, 0.4);
+            scene.add(eyeLight);
+        }
+        
+        function initSounds() {
+            // Create audio context
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioContext = new AudioContext();
+            
+            // Background music
+            sounds.background = createBackgroundMusic(audioContext);
+            
+            // Treasure collection sound
+            sounds.treasure = createTreasureSound(audioContext);
+            
+            // Level up sound
+            sounds.levelUp = createLevelUpSound(audioContext);
+            
+            // Victory sound
+            sounds.victory = createVictorySound(audioContext);
+            
+            // Radar beep sound
+            sounds.radar = createRadarSound(audioContext);
+        }
+        
+        function createBackgroundMusic(audioContext) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.value = 220;
+            gainNode.gain.value = 0.1;
+            
+            return { oscillator, gainNode, context: audioContext };
+        }
+        
+        function createTreasureSound(audioContext) {
+            return function() {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+                oscillator.frequency.exponentialRampToValueAtTime(1046.50, audioContext.currentTime + 0.3); // C6
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            };
+        }
+        
+        function createLevelUpSound(audioContext) {
+            return function() {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(261.63, audioContext.currentTime); // C4
+                oscillator.frequency.exponentialRampToValueAtTime(523.25, audioContext.currentTime + 0.5); // C5
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            };
+        }
+        
+        function createVictorySound(audioContext) {
+            return function() {
+                // Play a sequence of notes for victory
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                const duration = 0.2;
+                
+                notes.forEach((freq, index) => {
+                    setTimeout(() => {
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        oscillator.type = 'sine';
+                        oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+                        
+                        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                        
+                        oscillator.start(audioContext.currentTime);
+                        oscillator.stop(audioContext.currentTime + duration);
+                    }, index * duration * 1000);
+                });
+            };
+        }
+        
+        function createRadarSound(audioContext) {
+            return function() {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(880, audioContext.currentTime); // A5
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            };
+        }
+        
+        function playSound(sound) {
+            if (soundEnabled && sound) {
+                if (typeof sound === 'function') {
+                    sound();
+                } else if (sound.oscillator) {
+                    try {
+                        sound.oscillator.start();
+                    } catch(e) {
+                        // Sound already started, ignore
+                    }
+                }
+            }
+        }
+        
+        function stopSound(sound) {
+            if (sound && sound.oscillator) {
+                try {
+                    sound.oscillator.stop();
+                } catch(e) {
+                    // Sound already stopped, ignore
+                }
+            }
+        }
+        
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = levelConfigs[currentLevel].timeLimit;
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                if (gameStarted && !victoryAnimationActive) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        gameOver();
+                    }
+                }
+            }, 1000);
+        }
+        
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timeDisplay').textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            
+            // Change color when time is running out
+            if (timeLeft < 60) {
+                document.getElementById('timeDisplay').style.color = '#FF0000';
+                document.getElementById('timeDisplay').style.borderColor = '#FF0000';
+            } else {
+                document.getElementById('timeDisplay').style.color = '#FFD700';
+                document.getElementById('timeDisplay').style.borderColor = '#FFD700';
+            }
+        }
+        
+        function gameOver() {
+            // Show game over screen
+            alert("Time's up! Mission failed. Try again!");
+            resetLevel();
+        }
+        
+        function resetLevel() {
+            treasuresFound = 0;
+            goldCount = 0;
+            diamondCount = 0;
+            xp = 0;
+            coins = 100;
+            score = 0;
+            
+            document.getElementById('treasuresFound').textContent = treasuresFound;
+            document.getElementById('goldCount').textContent = goldCount;
+            document.getElementById('diamondCount').textContent = diamondCount;
+            document.getElementById('xp').textContent = xp;
+            document.getElementById('coins').textContent = coins;
+            document.getElementById('score').textContent = score;
+            document.getElementById('xpProgress').style.width = '0%';
+            
+            // Reset cycle position
+            cycle.position.set(0, 1, 0);
+            cycle.rotation.y = 0;
+            cycleSpeed = 0;
+            
+            // Create new treasures
+            createTreasures();
+            
+            // Start timer again
+            startTimer();
+        }
+        
+        function createCycleAndSuperman() {
+            // Create advanced cycle
+            const cycleGroup = new THREE.Group();
+            
+            // Enhanced cycle frame with more detail
+            const frameGeometry = new THREE.BoxGeometry(3, 0.3, 1);
+            const frameMaterial = new THREE.MeshPhongMaterial({ color: 0xff0000 });
+            const frame = new THREE.Mesh(frameGeometry, frameMaterial);
+            frame.castShadow = true;
+            cycleGroup.add(frame);
+            
+            // Aerodynamic fairing
+            const fairingGeometry = new THREE.ConeGeometry(0.5, 1, 8);
+            const fairingMaterial = new THREE.MeshPhongMaterial({ color: 0xff0000 });
+            const fairing = new THREE.Mesh(fairingGeometry, fairingMaterial);
+            fairing.position.set(0, 0.3, 0.6);
+            fairing.rotation.x = Math.PI / 2;
+            cycleGroup.add(fairing);
+            
+            // Enhanced wheels with detailed rims
+            const wheelGeometry = new THREE.CylinderGeometry(0.8, 0.8, 0.3, 16);
+            const wheelMaterial = new THREE.MeshPhongMaterial({ color: 0x333333 });
+            const frontWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            frontWheel.position.set(1.2, -0.8, 0);
+            frontWheel.rotation.z = Math.PI / 2;
+            frontWheel.castShadow = true;
+            cycleGroup.add(frontWheel);
+            
+            const rearWheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+            rearWheel.position.set(-1.2, -0.8, 0);
+            rearWheel.rotation.z = Math.PI / 2;
+            rearWheel.castShadow = true;
+            cycleGroup.add(rearWheel);
+            
+            // Enhanced wheel rims
+            const rimGeometry = new THREE.TorusGeometry(0.5, 0.1, 8, 16);
+            const rimMaterial = new THREE.MeshPhongMaterial({ color: 0xcccccc });
+            const frontRim = new THREE.Mesh(rimGeometry, rimMaterial);
+            frontRim.position.set(1.2, -0.8, 0);
+            frontRim.rotation.x = Math.PI / 2;
+            cycleGroup.add(frontRim);
+            
+            const rearRim = new THREE.Mesh(rimGeometry, rimMaterial);
+            rearRim.position.set(-1.2, -0.8, 0);
+            rearRim.rotation.x = Math.PI / 2;
+            cycleGroup.add(rearRim);
+            
+            // Enhanced handlebar
+            const handlebarGeometry = new THREE.CylinderGeometry(0.05, 0.05, 1, 8);
+            const handlebarMaterial = new THREE.MeshPhongMaterial({ color: 0x333333 });
+            const handlebar = new THREE.Mesh(handlebarGeometry, handlebarMaterial);
+            handlebar.position.set(0, 0.5, 0.3);
+            handlebar.rotation.z = Math.PI / 2;
+            cycleGroup.add(handlebar);
+            
+            // Enhanced Superman symbol on cycle
+            const symbolGeometry = new THREE.PlaneGeometry(0.8, 0.8);
+            const symbolMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xffff00, 
+                transparent: true, 
+                opacity: 0.9
+            });
+            const symbol = new THREE.Mesh(symbolGeometry, symbolMaterial);
+            symbol.position.set(0, 0.3, 0.6);
+            symbol.rotation.x = -Math.PI / 2;
+            cycleGroup.add(symbol);
+            
+            // Enhanced headlights with casing
+            const headlightCasingGeometry = new THREE.SphereGeometry(0.25, 8, 8);
+            const headlightCasingMaterial = new THREE.MeshPhongMaterial({ color: 0x333333 });
+            const leftHeadlightCasing = new THREE.Mesh(headlightCasingGeometry, headlightCasingMaterial);
+            leftHeadlightCasing.position.set(0.5, 0.2, 0.6);
+            cycleGroup.add(leftHeadlightCasing);
+            
+            const rightHeadlightCasing = new THREE.Mesh(headlightCasingGeometry, headlightCasingMaterial);
+            rightHeadlightCasing.position.set(-0.5, 0.2, 0.6);
+            cycleGroup.add(rightHeadlightCasing);
+            
+            // Enhanced headlights
+            const headlightGeometry = new THREE.SphereGeometry(0.15, 8, 8);
+            const headlightMaterial = new THREE.MeshBasicMaterial({ color: 0xffffcc });
+            const leftHeadlight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+            leftHeadlight.position.set(0.5, 0.2, 0.7);
+            cycleGroup.add(leftHeadlight);
+            
+            const rightHeadlight = new THREE.Mesh(headlightGeometry, headlightMaterial);
+            rightHeadlight.position.set(-0.5, 0.2, 0.7);
+            cycleGroup.add(rightHeadlight);
+            
+            // Create enhanced Superman character
+            const supermanGroup = new THREE.Group();
+            
+            // Enhanced torso with muscle definition
+            const torsoGeometry = new THREE.BoxGeometry(1, 1.5, 0.5);
+            const torsoMaterial = new THREE.MeshPhongMaterial({ color: 0x0000ff });
+            const torso = new THREE.Mesh(torsoGeometry, torsoMaterial);
+            torso.position.set(0, 1.2, 0);
+            torso.castShadow = true;
+            supermanGroup.add(torso);
+            
+            // Enhanced muscle definition
+            const chestGeometry = new THREE.SphereGeometry(0.2, 8, 8);
+            const chestMaterial = new THREE.MeshPhongMaterial({ color: 0x0000cc });
+            const leftChest = new THREE.Mesh(chestGeometry, chestMaterial);
+            leftChest.position.set(-0.3, 1.4, 0.25);
+            supermanGroup.add(leftChest);
+            
+            const rightChest = new THREE.Mesh(chestGeometry, chestMaterial);
+            rightChest.position.set(0.3, 1.4, 0.25);
+            supermanGroup.add(rightChest);
+            
+            // Enhanced legs with muscle definition
+            const legGeometry = new THREE.BoxGeometry(0.4, 1.2, 0.4);
+            const legMaterial = new THREE.MeshPhongMaterial({ color: 0xff0000 });
+            const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+            leftLeg.position.set(-0.3, 0.1, 0);
+            leftLeg.castShadow = true;
+            supermanGroup.add(leftLeg);
+            
+            const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+            rightLeg.position.set(0.3, 0.1, 0);
+            rightLeg.castShadow = true;
+            supermanGroup.add(rightLeg);
+            
+            // Enhanced arms with muscle definition
+            const armGeometry = new THREE.BoxGeometry(0.3, 1, 0.3);
+            const armMaterial = new THREE.MeshPhongMaterial({ color: 0x0000ff });
+            const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+            leftArm.position.set(-0.7, 1.2, 0);
+            leftArm.castShadow = true;
+            supermanGroup.add(leftArm);
+            
+            const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+            rightArm.position.set(0.7, 1.2, 0);
+            rightArm.castShadow = true;
+            supermanGroup.add(rightArm);
+            
+            // Enhanced bicep muscles
+            const bicepGeometry = new THREE.SphereGeometry(0.15, 8, 8);
+            const bicepMaterial = new THREE.MeshPhongMaterial({ color: 0x0000cc });
+            const leftBicep = new THREE.Mesh(bicepGeometry, bicepMaterial);
+            leftBicep.position.set(-0.7, 1.5, 0);
+            supermanGroup.add(leftBicep);
+            
+            const rightBicep = new THREE.Mesh(bicepGeometry, bicepMaterial);
+            rightBicep.position.set(0.7, 1.5, 0);
+            supermanGroup.add(rightBicep);
+            
+            // Enhanced head with detailed face
+            const headGeometry = new THREE.SphereGeometry(0.4, 16, 16);
+            const headMaterial = new THREE.MeshPhongMaterial({ color: 0xFFD700 });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.set(0, 2.2, 0);
+            head.castShadow = true;
+            supermanGroup.add(head);
+            
+            // Enhanced eyes with glowing effect
+            const eyeGeometry = new THREE.SphereGeometry(0.08, 8, 8);
+            const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            leftEye.position.set(-0.15, 2.25, 0.35);
+            supermanGroup.add(leftEye);
+            
+            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            rightEye.position.set(0.15, 2.25, 0.35);
+            supermanGroup.add(rightEye);
+            
+            // Enhanced eyebrows
+            const eyebrowGeometry = new THREE.BoxGeometry(0.1, 0.02, 0.05);
+            const eyebrowMaterial = new THREE.MeshPhongMaterial({ color: 0x000000 });
+            const leftEyebrow = new THREE.Mesh(eyebrowGeometry, eyebrowMaterial);
+            leftEyebrow.position.set(-0.15, 2.3, 0.35);
+            leftEyebrow.rotation.z = -0.2;
+            supermanGroup.add(leftEyebrow);
+            
+            const rightEyebrow = new THREE.Mesh(eyebrowGeometry, eyebrowMaterial);
+            rightEyebrow.position.set(0.15, 2.3, 0.35);
+            rightEyebrow.rotation.z = 0.2;
+            supermanGroup.add(rightEyebrow);
+            
+            // Enhanced mouth
+            const mouthGeometry = new THREE.BoxGeometry(0.2, 0.02, 0.05);
+            const mouthMaterial = new THREE.MeshPhongMaterial({ color: 0x000000 });
+            const mouth = new THREE.Mesh(mouthGeometry, mouthMaterial);
+            mouth.position.set(0, 2.1, 0.35);
+            supermanGroup.add(mouth);
+            
+            // Enhanced cape with flowing effect
+            const capeGeometry = new THREE.PlaneGeometry(1.5, 1.5);
+            const capeMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xff0000, 
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.9
+            });
+            const cape = new THREE.Mesh(capeGeometry, capeMaterial);
+            cape.position.set(0, 1.5, -0.3);
+            cape.rotation.x = Math.PI / 6;
+            supermanGroup.add(cape);
+            
+            // Enhanced Superman symbol on chest
+            const chestSymbolGeometry = new THREE.PlaneGeometry(0.6, 0.6);
+            const chestSymbolMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xffff00,
+                transparent: true,
+                opacity: 0.9
+            });
+            const chestSymbol = new THREE.Mesh(chestSymbolGeometry, chestSymbolMaterial);
+            chestSymbol.position.set(0, 1.2, 0.26);
+            supermanGroup.add(chestSymbol);
+            
+            // Enhanced S symbol
+            const sSymbolGeometry = new THREE.TetrahedronGeometry(0.2, 0);
+            const sSymbolMaterial = new THREE.MeshPhongMaterial({ color: 0x0000ff });
+            const sSymbol = new THREE.Mesh(sSymbolGeometry, sSymbolMaterial);
+            sSymbol.position.set(0, 1.2, 0.27);
+            sSymbol.rotation.x = Math.PI / 2;
+            supermanGroup.add(sSymbol);
+            
+            // Position Superman on the cycle
+            supermanGroup.position.set(0, 1.2, 0);
+            supermanGroup.rotation.x = Math.PI / 12;
+            
+            // Combine cycle and Superman
+            cycle = new THREE.Group();
+            cycle.add(cycleGroup);
+            cycle.add(supermanGroup);
+            cycle.position.set(0, 1, 0);
+            scene.add(cycle);
+            
+            superman = supermanGroup;
+        }
+        
+        function createEnvironment(environmentType) {
+            // Clear existing environment
+            clearEnvironment();
+            
+            currentEnvironment = environmentType;
+            document.getElementById('environmentName').textContent = environmentType.charAt(0).toUpperCase() + environmentType.slice(1);
+            document.getElementById('difficulty').textContent = levelConfigs[currentLevel].difficulty;
+            
+            switch(environmentType) {
+                case 'desert':
+                    createDesertEnvironment();
+                    break;
+                case 'forest':
+                    createForestEnvironment();
+                    break;
+                case 'mountains':
+                    createMountainEnvironment();
+                    break;
+                default:
+                    createDesertEnvironment();
+            }
+        }
+        
+        function clearEnvironment() {
+            // Remove all environment objects
+            const objectsToRemove = [];
+            scene.traverse(function(object) {
+                if (object.userData && object.userData.type && 
+                    ['ground', 'dune', 'mountain', 'cactus', 'tree', 'bush', 'lake', 'rock', 'obstacle'].includes(object.userData.type)) {
+                    objectsToRemove.push(object);
+                }
+            });
+            
+            objectsToRemove.forEach(object => {
+                scene.remove(object);
+            });
+        }
+        
+        function createDesertEnvironment() {
+            // Create desert ground with texture variation
+            const groundGeometry = new THREE.PlaneGeometry(200, 200, 50, 50);
+            
+            // Create a more natural desert ground with color variation
+            const vertices = groundGeometry.attributes.position;
+            for (let i = 0; i < vertices.count; i++) {
+                const x = vertices.getX(i);
+                const z = vertices.getZ(i);
+                
+                // Create natural terrain with Perlin-like noise
+                const height = Math.sin(x * 0.05) * Math.cos(z * 0.05) * 3;
+                vertices.setY(i, height);
+            }
+            groundGeometry.computeVertexNormals();
+            
+            const groundMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xd2b48c,
+                side: THREE.DoubleSide
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            ground.userData = { type: 'ground' };
+            scene.add(ground);
+            
+            // Create natural dunes
+            for (let i = 0; i < 30; i++) {
+                const duneHeight = Math.random() * 3 + 1;
+                const duneGeometry = new THREE.SphereGeometry(Math.random() * 8 + 4, 8, 8, 0, Math.PI);
+                const duneMaterial = new THREE.MeshPhongMaterial({ color: 0xc19a6b });
+                const dune = new THREE.Mesh(duneGeometry, duneMaterial);
+                dune.position.set(
+                    Math.random() * 180 - 90,
+                    duneHeight / 2,
+                    Math.random() * 180 - 90
+                );
+                dune.rotation.x = Math.PI;
+                dune.castShadow = true;
+                dune.receiveShadow = true;
+                dune.userData = { type: 'dune' };
+                scene.add(dune);
+            }
+            
+            // Create mountains in the distance
+            for (let i = 0; i < 8; i++) {
+                createMountain(
+                    Math.random() * 120 - 60,
+                    Math.random() * 120 - 60,
+                    Math.random() * 10 + 15,
+                    0x8B4513
+                );
+            }
+            
+            // Create natural cacti
+            for (let i = 0; i < 25; i++) {
+                const cactusHeight = Math.random() * 2 + 2;
+                const cactusGeometry = new THREE.CylinderGeometry(0.3, 0.5, cactusHeight, 8);
+                const cactusMaterial = new THREE.MeshPhongMaterial({ color: 0x228B22 });
+                const cactus = new THREE.Mesh(cactusGeometry, cactusMaterial);
+                cactus.position.set(
+                    Math.random() * 180 - 90,
+                    cactusHeight / 2,
+                    Math.random() * 180 - 90
+                );
+                cactus.castShadow = true;
+                cactus.userData = { type: 'cactus' };
+                scene.add(cactus);
+                
+                // Add arms to some cacti for natural look
+                if (Math.random() > 0.5) {
+                    const armGeometry = new THREE.CylinderGeometry(0.2, 0.2, 1.5, 8);
+                    const armMaterial = new THREE.MeshPhongMaterial({ color: 0x228B22 });
+                    const arm = new THREE.Mesh(armGeometry, armMaterial);
+                    arm.position.set(0.8, 1, 0);
+                    arm.rotation.z = Math.PI / 4;
+                    cactus.add(arm);
+                }
+            }
+            
+            // Add oasis areas
+            for (let i = 0; i < 3; i++) {
+                const oasisGeometry = new THREE.CircleGeometry(8, 32);
+                const oasisMaterial = new THREE.MeshPhongMaterial({ 
+                    color: 0x1E90FF,
+                    transparent: true,
+                    opacity: 0.7
+                });
+                const oasis = new THREE.Mesh(oasisGeometry, oasisMaterial);
+                oasis.position.set(
+                    Math.random() * 160 - 80,
+                    0.1,
+                    Math.random() * 160 - 80
+                );
+                oasis.rotation.x = -Math.PI / 2;
+                oasis.userData = { type: 'lake' };
+                scene.add(oasis);
+                
+                // Add palm trees around oasis
+                for (let j = 0; j < 5; j++) {
+                    createPalmTree(
+                        oasis.position.x + (Math.random() * 10 - 5),
+                        oasis.position.z + (Math.random() * 10 - 5)
+                    );
+                }
+            }
+        }
+        
+        function createForestEnvironment() {
+            // Create forest ground with natural texture
+            const groundGeometry = new THREE.PlaneGeometry(200, 200, 50, 50);
+            
+            // Create more natural terrain with hills and valleys
+            const vertices = groundGeometry.attributes.position;
+            for (let i = 0; i < vertices.count; i++) {
+                const x = vertices.getX(i);
+                const z = vertices.getZ(i);
+                
+                // Create natural terrain with Perlin-like noise
+                const height = Math.sin(x * 0.03) * Math.cos(z * 0.03) * 5;
+                vertices.setY(i, height);
+            }
+            groundGeometry.computeVertexNormals();
+            
+            const groundMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x3a5f0b,
+                side: THREE.DoubleSide
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            ground.userData = { type: 'ground' };
+            scene.add(ground);
+            
+            // Create natural trees
+            for (let i = 0; i < 50; i++) {
+                // Tree trunk
+                const trunkHeight = Math.random() * 5 + 8;
+                const trunkGeometry = new THREE.CylinderGeometry(0.5, 0.7, trunkHeight, 8);
+                const trunkMaterial = new THREE.MeshPhongMaterial({ color: 0x8B4513 });
+                const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+                trunk.position.set(
+                    Math.random() * 180 - 90,
+                    trunkHeight / 2,
+                    Math.random() * 180 - 90
+                );
+                trunk.castShadow = true;
+                trunk.receiveShadow = true;
+                trunk.userData = { type: 'tree' };
+                scene.add(trunk);
+                
+                // Tree leaves with natural variation
+                const leavesGeometry = new THREE.SphereGeometry(3, 8, 8);
+                const leavesMaterial = new THREE.MeshPhongMaterial({ color: 0x228B22 });
+                const leaves = new THREE.Mesh(leavesGeometry, leavesMaterial);
+                leaves.position.set(0, trunkHeight, 0);
+                leaves.castShadow = true;
+                trunk.add(leaves);
+            }
+            
+            // Create natural bushes
+            for (let i = 0; i < 30; i++) {
+                const bushGeometry = new THREE.SphereGeometry(1.5, 8, 8);
+                const bushMaterial = new THREE.MeshPhongMaterial({ color: 0x2E8B57 });
+                const bush = new THREE.Mesh(bushGeometry, bushMaterial);
+                bush.position.set(
+                    Math.random() * 180 - 90,
+                    1.5,
+                    Math.random() * 180 - 90
+                );
+                bush.castShadow = true;
+                bush.receiveShadow = true;
+                bush.userData = { type: 'bush' };
+                scene.add(bush);
+            }
+            
+            // Create a natural lake
+            const lakeGeometry = new THREE.CircleGeometry(15, 32);
+            const lakeMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x1E90FF,
+                transparent: true,
+                opacity: 0.7
+            });
+            const lake = new THREE.Mesh(lakeGeometry, lakeMaterial);
+            lake.position.set(
+                Math.random() * 100 - 50,
+                0.1,
+                Math.random() * 100 - 50
+            );
+            lake.rotation.x = -Math.PI / 2;
+            lake.userData = { type: 'lake' };
+            scene.add(lake);
+            
+            // Create natural mountains in the distance
+            for (let i = 0; i < 6; i++) {
+                createMountain(
+                    Math.random() * 140 - 70,
+                    Math.random() * 140 - 70,
+                    Math.random() * 15 + 20,
+                    0x556B2F
+                );
+            }
+            
+            // Add flowers for more natural look
+            for (let i = 0; i < 40; i++) {
+                const flowerGeometry = new THREE.SphereGeometry(0.3, 8, 8);
+                const flowerMaterial = new THREE.MeshPhongMaterial({ 
+                    color: Math.random() > 0.5 ? 0xFF69B4 : 0xFFD700 
+                });
+                const flower = new THREE.Mesh(flowerGeometry, flowerMaterial);
+                flower.position.set(
+                    Math.random() * 180 - 90,
+                    0.3,
+                    Math.random() * 180 - 90
+                );
+                flower.userData = { type: 'flower' };
+                scene.add(flower);
+            }
+        }
+        
+        function createMountainEnvironment() {
+            // Create mountain ground with rocky texture
+            const groundGeometry = new THREE.PlaneGeometry(200, 200, 50, 50);
+            
+            // Create more dramatic mountain terrain
+            const vertices = groundGeometry.attributes.position;
+            for (let i = 0; i < vertices.count; i++) {
+                const x = vertices.getX(i);
+                const z = vertices.getZ(i);
+                
+                // Create more dramatic mountain terrain
+                const height = Math.sin(x * 0.02) * Math.cos(z * 0.02) * 10 +
+                              Math.sin(x * 0.05) * Math.cos(z * 0.05) * 5;
+                vertices.setY(i, height);
+            }
+            groundGeometry.computeVertexNormals();
+            
+            const groundMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x5D4037,
+                side: THREE.DoubleSide
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            ground.userData = { type: 'ground' };
+            scene.add(ground);
+            
+            // Create multiple large mountains
+            for (let i = 0; i < 15; i++) {
+                createMountain(
+                    Math.random() * 180 - 90,
+                    Math.random() * 180 - 90,
+                    Math.random() * 20 + 25,
+                    0x795548
+                );
+            }
+            
+            // Add some smaller hills for natural variation
+            for (let i = 0; i < 20; i++) {
+                createMountain(
+                    Math.random() * 180 - 90,
+                    Math.random() * 180 - 90,
+                    Math.random() * 10 + 5,
+                    0x8D6E63
+                );
+            }
+            
+            // Add natural pine trees
+            for (let i = 0; i < 40; i++) {
+                // Tree trunk
+                const trunkHeight = Math.random() * 3 + 5;
+                const trunkGeometry = new THREE.CylinderGeometry(0.3, 0.4, trunkHeight, 8);
+                const trunkMaterial = new THREE.MeshPhongMaterial({ color: 0x5D4037 });
+                const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+                trunk.position.set(
+                    Math.random() * 180 - 90,
+                    trunkHeight / 2,
+                    Math.random() * 180 - 90
+                );
+                trunk.castShadow = true;
+                trunk.receiveShadow = true;
+                trunk.userData = { type: 'tree' };
+                scene.add(trunk);
+                
+                // Pine tree leaves (cone shape)
+                const leavesGeometry = new THREE.ConeGeometry(1.5, 4, 8);
+                const leavesMaterial = new THREE.MeshPhongMaterial({ color: 0x2E7D32 });
+                const leaves = new THREE.Mesh(leavesGeometry, leavesMaterial);
+                leaves.position.set(0, trunkHeight + 2, 0);
+                leaves.castShadow = true;
+                trunk.add(leaves);
+            }
+            
+            // Add natural rocks
+            for (let i = 0; i < 30; i++) {
+                const rockGeometry = new THREE.DodecahedronGeometry(Math.random() * 2 + 1, 0);
+                const rockMaterial = new THREE.MeshPhongMaterial({ color: 0x5D4037 });
+                const rock = new THREE.Mesh(rockGeometry, rockMaterial);
+                rock.position.set(
+                    Math.random() * 180 - 90,
+                    1,
+                    Math.random() * 180 - 90
+                );
+                rock.castShadow = true;
+                rock.receiveShadow = true;
+                rock.userData = { type: 'rock' };
+                scene.add(rock);
+            }
+            
+            // Add snow to high mountains
+            for (let i = 0; i < 5; i++) {
+                const snowGeometry = new THREE.SphereGeometry(5, 8, 8);
+                const snowMaterial = new THREE.MeshPhongMaterial({ color: 0xFFFFFF });
+                const snow = new THREE.Mesh(snowGeometry, snowMaterial);
+                snow.position.set(
+                    Math.random() * 100 - 50,
+                    15,
+                    Math.random() * 100 - 50
+                );
+                snow.userData = { type: 'snow' };
+                scene.add(snow);
+            }
+        }
+        
+        function createMountain(x, z, height, color) {
+            const mountainGeometry = new THREE.ConeGeometry(8, height, 8);
+            const mountainMaterial = new THREE.MeshPhongMaterial({ color: color });
+            const mountain = new THREE.Mesh(mountainGeometry, mountainMaterial);
+            mountain.position.set(x, height / 2, z);
+            mountain.castShadow = true;
+            mountain.receiveShadow = true;
+            mountain.userData = { type: 'mountain' };
+            scene.add(mountain);
+            
+            return mountain;
+        }
+        
+        function createPalmTree(x, z) {
+            const trunkHeight = 6;
+            const trunkGeometry = new THREE.CylinderGeometry(0.3, 0.4, trunkHeight, 8);
+            const trunkMaterial = new THREE.MeshPhongMaterial({ color: 0x8B4513 });
+            const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+            trunk.position.set(x, trunkHeight / 2, z);
+            trunk.castShadow = true;
+            trunk.receiveShadow = true;
+            trunk.userData = { type: 'tree' };
+            scene.add(trunk);
+            
+            // Palm leaves
+            for (let i = 0; i < 6; i++) {
+                const leafGeometry = new THREE.ConeGeometry(0.1, 3, 8);
+                const leafMaterial = new THREE.MeshPhongMaterial({ color: 0x228B22 });
+                const leaf = new THREE.Mesh(leafGeometry, leafMaterial);
+                leaf.position.set(0, trunkHeight, 0);
+                leaf.rotation.x = Math.PI / 2;
+                leaf.rotation.z = (i / 6) * Math.PI * 2;
+                trunk.add(leaf);
+            }
+        }
+        
+        function createObstacles() {
+            obstacles = [];
+            
+            // Create different types of obstacles based on environment
+            switch(currentEnvironment) {
+                case 'desert':
+                    createDesertObstacles();
+                    break;
+                case 'forest':
+                    createForestObstacles();
+                    break;
+                case 'mountains':
+                    createMountainObstacles();
+                    break;
+            }
+        }
+        
+        function createDesertObstacles() {
+            // Create quicksand pits
+            for (let i = 0; i < 5; i++) {
+                const pitGeometry = new THREE.CylinderGeometry(3, 3, 0.5, 16);
+                const pitMaterial = new THREE.MeshPhongMaterial({ 
+                    color: 0x8B7355,
+                    transparent: true,
+                    opacity: 0.7
+                });
+                const pit = new THREE.Mesh(pitGeometry, pitMaterial);
+                pit.position.set(
+                    Math.random() * 160 - 80,
+                    0.25,
+                    Math.random() * 160 - 80
+                );
+                pit.userData = { type: 'obstacle', effect: 'slow' };
+                scene.add(pit);
+                obstacles.push(pit);
+            }
+            
+            // Create rock formations
+            for (let i = 0; i < 10; i++) {
+                const rockGeometry = new THREE.DodecahedronGeometry(Math.random() * 2 + 1, 0);
+                const rockMaterial = new THREE.MeshPhongMaterial({ color: 0x696969 });
+                const rock = new THREE.Mesh(rockGeometry, rockMaterial);
+                rock.position.set(
+                    Math.random() * 160 - 80,
+                    1,
+                    Math.random() * 160 - 80
+                );
+                rock.castShadow = true;
+                rock.userData = { type: 'obstacle', effect: 'block' };
+                scene.add(rock);
+                obstacles.push(rock);
+            }
+        }
+        
+        function createForestObstacles() {
+            // Create fallen logs
+            for (let i = 0; i < 8; i++) {
+                const logGeometry = new THREE.CylinderGeometry(0.5, 0.5, 8, 8);
+                const logMaterial = new THREE.MeshPhongMaterial({ color: 0x8B4513 });
+                const log = new THREE.Mesh(logGeometry, logMaterial);
+                log.position.set(
+                    Math.random() * 160 - 80,
+                    0.5,
+                    Math.random() * 160 - 80
+                );
+                log.rotation.z = Math.random() * Math.PI;
+                log.castShadow = true;
+                log.userData = { type: 'obstacle', effect: 'block' };
+                scene.add(log);
+                obstacles.push(log);
+            }
+            
+            // Create thorn bushes
+            for (let i = 0; i < 12; i++) {
+                const bushGeometry = new THREE.SphereGeometry(2, 8, 8);
+                const bushMaterial = new THREE.MeshPhongMaterial({ color: 0x8B0000 });
+                const bush = new THREE.Mesh(bushGeometry, bushMaterial);
+                bush.position.set(
+                    Math.random() * 160 - 80,
+                    1,
+                    Math.random() * 160 - 80
+                );
+                bush.castShadow = true;
+                bush.userData = { type: 'obstacle', effect: 'damage' };
+                scene.add(bush);
+                obstacles.push(bush);
+            }
+        }
+        
+        function createMountainObstacles() {
+            // Create cliffs
+            for (let i = 0; i < 6; i++) {
+                const cliffGeometry = new THREE.BoxGeometry(10, 5, 2);
+                const cliffMaterial = new THREE.MeshPhongMaterial({ color: 0x696969 });
+                const cliff = new THREE.Mesh(cliffGeometry, cliffMaterial);
+                cliff.position.set(
+                    Math.random() * 160 - 80,
+                    2.5,
+                    Math.random() * 160 - 80
+                );
+                cliff.castShadow = true;
+                cliff.userData = { type: 'obstacle', effect: 'block' };
+                scene.add(cliff);
+                obstacles.push(cliff);
+            }
+            
+            // Create ice patches
+            for (let i = 0; i < 8; i++) {
+                const iceGeometry = new THREE.CircleGeometry(4, 16);
+                const iceMaterial = new THREE.MeshPhongMaterial({ 
+                    color: 0xADD8E6,
+                    transparent: true,
+                    opacity: 0.5
+                });
+                const ice = new THREE.Mesh(iceGeometry, iceMaterial);
+                ice.position.set(
+                    Math.random() * 160 - 80,
+                    0.1,
+                    Math.random() * 160 - 80
+                );
+                ice.rotation.x = -Math.PI / 2;
+                ice.userData = { type: 'obstacle', effect: 'slippery' };
+                scene.add(ice);
+                obstacles.push(ice);
+            }
+        }
+        
+        function createTreasures() {
+            // Clear existing treasures
+            treasures.forEach(treasure => {
+                scene.remove(treasure);
+            });
+            treasures = [];
+            
+            // Update total treasures based on level
+            totalTreasures = levelConfigs[currentLevel].treasures;
+            document.getElementById('totalTreasures').textContent = totalTreasures;
+            
+            // Create gold nuggets
+            const goldCount = Math.floor(totalTreasures * 0.7);
+            for (let i = 0; i < goldCount; i++) {
+                const goldGeometry = new THREE.OctahedronGeometry(0.5);
+                const goldMaterial = new THREE.MeshPhongMaterial({ color: 0xFFD700 });
+                const gold = new THREE.Mesh(goldGeometry, goldMaterial);
+                gold.position.set(
+                    Math.random() * 160 - 80,
+                    0.5,
+                    Math.random() * 160 - 80
+                );
+                gold.userData = { type: 'gold', collected: false };
+                gold.castShadow = true;
+                scene.add(gold);
+                treasures.push(gold);
+            }
+            
+            // Create diamonds
+            const diamondCount = totalTreasures - goldCount;
+            for (let i = 0; i < diamondCount; i++) {
+                const diamondGeometry = new THREE.OctahedronGeometry(0.3);
+                const diamondMaterial = new THREE.MeshPhongMaterial({ 
+                    color: 0xADD8E6,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                const diamond = new THREE.Mesh(diamondGeometry, diamondMaterial);
+                diamond.position.set(
+                    Math.random() * 160 - 80,
+                    0.3,
+                    Math.random() * 160 - 80
+                );
+                diamond.userData = { type: 'diamond', collected: false };
+                diamond.castShadow = true;
+                scene.add(diamond);
+                treasures.push(diamond);
+            }
+        }
+        
+        function updateRadar() {
+            if (!radarActive) return;
+            
+            // Find closest treasure
+            let minDistance = Infinity;
+            closestTreasure = null;
+            
+            treasures.forEach(treasure => {
+                if (!treasure.userData.collected) {
+                    const distance = cycle.position.distanceTo(treasure.position);
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        closestTreasure = treasure;
+                    }
+                }
+            });
+            
+            // Update radar display
+            if (closestTreasure) {
+                const distanceKm = (minDistance / (20 / cycleUpgrades.radar)).toFixed(1);
+                document.getElementById('signalDistance').textContent = distanceKm;
+                
+                // Visual radar effect
+                const radarElement = document.getElementById('radar');
+                const signalStrength = Math.max(5, 100 - minDistance);
+                radarElement.style.background = `radial-gradient(circle, rgba(0,255,0,0.5) 0%, rgba(0,255,0,0.2) ${signalStrength}%, rgba(0,0,0,0.7) 100%)`;
+                
+                // Create beeping effect
+                radarElement.style.boxShadow = `0 0 ${20/minDistance}px green`;
+                
+                // Update beep frequency based on distance
+                beepInterval = Math.max(200, minDistance * 10);
+                
+                // Simulate beeping sound with visual indicator
+                const currentTime = Date.now();
+                if (currentTime - lastBeepTime > beepInterval) {
+                    radarElement.style.border = `2px solid #00ff00`;
+                    if (soundEnabled) playSound(sounds.radar);
+                    setTimeout(() => {
+                        radarElement.style.border = `1px solid #00ff00`;
+                    }, 100);
+                    lastBeepTime = currentTime;
+                }
+            } else {
+                document.getElementById('signalDistance').textContent = "0.0";
+                document.getElementById('radar').style.boxShadow = 'none';
+                document.getElementById('radar').style.border = `1px solid #00ff00`;
+            }
+        }
+        
+        function checkObstacleCollisions() {
+            for (let obstacle of obstacles) {
+                const distance = cycle.position.distanceTo(obstacle.position);
+                const collisionDistance = 3; // Adjust based on obstacle size
+                
+                if (distance < collisionDistance) {
+                    handleObstacleCollision(obstacle);
+                }
+            }
+        }
+        
+        function handleObstacleCollision(obstacle) {
+            switch(obstacle.userData.effect) {
+                case 'slow':
+                    cycleSpeed *= 0.5;
+                    break;
+                case 'block':
+                    // Bounce back from the obstacle
+                    cycle.position.x -= Math.sin(cycle.rotation.y) * 2;
+                    cycle.position.z -= Math.cos(cycle.rotation.y) * 2;
+                    cycleSpeed = 0;
+                    break;
+                case 'damage':
+                    // Lose some coins
+                    coins = Math.max(0, coins - 5);
+                    document.getElementById('coins').textContent = coins;
+                    break;
+                case 'slippery':
+                    // Lose control temporarily
+                    cycle.rotation.y += (Math.random() - 0.5) * 0.5;
+                    break;
+            }
+        }
+        
+        function collectTreasure(treasure) {
+            if (treasure.userData.collected) return;
+            
+            treasure.userData.collected = true;
+            treasure.visible = false;
+            treasuresFound++;
+            
+            // Calculate XP based on treasure type and level
+            const baseXP = treasure.userData.type === 'gold' ? 10 : 20;
+            const levelMultiplier = 1 + (currentLevel * 0.1);
+            const xpGained = Math.floor(baseXP * levelMultiplier);
+            
+            if (treasure.userData.type === 'gold') {
+                goldCount++;
+                coins += 10;
+                score += 50;
+            } else {
+                diamondCount++;
+                coins += 25;
+                score += 100;
+            }
+            
+            // Add XP
+            xp += xpGained;
+            
+            document.getElementById('goldCount').textContent = goldCount;
+            document.getElementById('diamondCount').textContent = diamondCount;
+            document.getElementById('treasuresFound').textContent = treasuresFound;
+            document.getElementById('coins').textContent = coins;
+            document.getElementById('score').textContent = score;
+            document.getElementById('xp').textContent = xp;
+            
+            // Update XP bar
+            const xpPercent = Math.min(100, (xp / xpNeeded) * 100);
+            document.getElementById('xpProgress').style.width = `${xpPercent}%`;
+            
+            // Show treasure alert
+            document.getElementById('treasureType').textContent = treasure.userData.type;
+            document.getElementById('xpGained').textContent = xpGained;
+            const alert = document.getElementById('treasureAlert');
+            alert.style.display = 'block';
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 2000);
+            
+            // Play treasure sound
+            playSound(sounds.treasure);
+            
+            // Check if level up
+            if (xp >= xpNeeded) {
+                levelUp();
+            }
+            
+            // Check if mission is complete
+            if (treasuresFound >= totalTreasures) {
+                completeLevel();
+            }
+        }
+        
+        function completeLevel() {
+            victoryAnimationActive = true;
+            clearInterval(timerInterval);
+            
+            // Calculate bonus based on time left
+            const timeBonus = Math.floor(timeLeft * 2);
+            coins += timeBonus;
+            score += timeBonus * 10;
+            
+            // Update victory screen
+            document.getElementById('victoryLevel').textContent = currentLevel;
+            document.getElementById('victoryTreasures').textContent = treasuresFound;
+            document.getElementById('victoryTotal').textContent = totalTreasures;
+            document.getElementById('victoryScore').textContent = score;
+            document.getElementById('victoryCoins').textContent = coins;
+            
+            // Show victory screen
+            document.getElementById('victoryScreen').style.display = 'flex';
+            
+            // Play victory sound
+            playSound(sounds.victory);
+            
+            // Create fireworks
+            createFireworks();
+        }
+        
+        function createFireworks() {
+            const container = document.getElementById('victoryScreen');
+            const colors = ['#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF'];
+            
+            for (let i = 0; i < 50; i++) {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                firework.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                firework.style.left = `${Math.random() * 100}%`;
+                firework.style.top = `${Math.random() * 100}%`;
+                firework.style.setProperty('--tx', `${(Math.random() - 0.5) * 200}px`);
+                firework.style.setProperty('--ty', `${(Math.random() - 0.5) * 200}px`);
+                
+                container.appendChild(firework);
+                
+                // Remove firework after animation
+                setTimeout(() => {
+                    if (firework.parentNode) {
+                        firework.parentNode.removeChild(firework);
+                    }
+                }, 1500);
+            }
+        }
+        
+        function levelUp() {
+            currentLevel++;
+            xp = xp - xpNeeded;
+            
+            // Get next level configuration
+            const nextLevelConfig = levelConfigs[currentLevel] || levelConfigs[5];
+            
+            xpNeeded = nextLevelConfig.xpNeeded;
+            
+            // Update UI
+            document.getElementById('level').textContent = currentLevel;
+            document.getElementById('xp').textContent = xp;
+            document.getElementById('xpNeeded').textContent = xpNeeded;
+            document.getElementById('xpProgress').style.width = `${(xp / xpNeeded) * 100}%`;
+            document.getElementById('newLevel').textContent = currentLevel;
+            
+            // Show level up screen
+            document.getElementById('levelUpScreen').style.display = 'flex';
+            
+            // Play level up sound
+            playSound(sounds.levelUp);
+            
+            // Reset level progress
+            treasuresFound = 0;
+            goldCount = 0;
+            diamondCount = 0;
+            document.getElementById('treasuresFound').textContent = treasuresFound;
+            document.getElementById('goldCount').textContent = goldCount;
+            document.getElementById('diamondCount').textContent = diamondCount;
+            
+            // Create new environment for the level
+            createEnvironment(nextLevelConfig.environment);
+            
+            // Create new treasures
+            createTreasures();
+            
+            // Create new obstacles
+            createObstacles();
+            
+            // Bonus coins for leveling up
+            coins += currentLevel * 50;
+            document.getElementById('coins').textContent = coins;
+            
+            // Restart timer for new level
+            startTimer();
+        }
+        
+        function toggleEnvironment() {
+            // Cycle through available environments
+            const environments = ['desert', 'forest', 'mountains'];
+            const currentIndex = environments.indexOf(currentEnvironment);
+            const nextIndex = (currentIndex + 1) % environments.length;
+            const nextEnvironment = environments[nextIndex];
+            
+            createEnvironment(nextEnvironment);
+            document.getElementById('environmentToggle').textContent = `Switch to ${environments[(nextIndex + 1) % environments.length]}`;
+            
+            // Create new obstacles for the environment
+            createObstacles();
+        }
+        
+        function toggleDayNight() {
+            isDay = !isDay;
+            document.getElementById('timeDisplay').textContent = isDay ? 'DAY' : 'NIGHT';
+            
+            if (isDay) {
+                scene.background = new THREE.Color(0x87CEEB);
+                scene.fog = new THREE.Fog(0x87CEEB, 20, 100);
+            } else {
+                scene.background = new THREE.Color(0x191970);
+                scene.fog = new THREE.Fog(0x191970, 10, 80);
+            }
+        }
+        
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('audioToggle').textContent = soundEnabled ? '🔊 SOUND ON' : '🔇 SOUND OFF';
+            
+            if (soundEnabled) {
+                playSound(sounds.background);
+            } else {
+                stopSound(sounds.background);
+            }
+        }
+        
+        function onWindowResize() {
+            const gameContainer = document.getElementById('gameContainer');
+            camera.aspect = gameContainer.clientWidth / gameContainer.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(gameContainer.clientWidth, gameContainer.clientHeight);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (gameStarted) {
+                // Update cycle position based on user input
+                updateCycle();
+                
+                // Update radar if active
+                updateRadar();
+                
+                // Check for treasure collection
+                treasures.forEach(treasure => {
+                    if (!treasure.userData.collected && 
+                        cycle.position.distanceTo(treasure.position) < 3) {
+                        collectTreasure(treasure);
+                    }
+                });
+                
+                // Check for obstacle collisions
+                checkObstacleCollisions();
+                
+                // Rotate treasures for visual effect
+                treasures.forEach(treasure => {
+                    if (!treasure.userData.collected) {
+                        treasure.rotation.y += 0.02;
+                        // Add floating animation
+                        treasure.position.y = 0.5 + Math.sin(Date.now() * 0.005 + treasure.position.x) * 0.2;
+                    }
+                });
+                
+                // Animate Superman's cape
+                if (superman) {
+                    const cape = superman.children[superman.children.length - 4]; // Cape is near the end
+                    cape.rotation.x = Math.PI / 6 + Math.sin(Date.now() * 0.005) * 0.1;
+                }
+                
+                // Rotate wheels
+                const frontWheel = cycle.children[0].children[1];
+                const rearWheel = cycle.children[0].children[2];
+                frontWheel.rotation.x += cycleSpeed * 10;
+                rearWheel.rotation.x += cycleSpeed * 10;
+                
+                // Add flight effect if flight upgrade is active
+                if (cycleUpgrades.flight && cycleSpeed > 0.1) {
+                    cycle.position.y = 1 + Math.sin(Date.now() * 0.01) * 0.2;
+                }
+            }
+            
+            // Update camera to follow cycle
+            camera.position.x = cycle.position.x;
+            camera.position.z = cycle.position.z + 10;
+            camera.lookAt(cycle.position.x, cycle.position.y + 2, cycle.position.z);
+            
+            renderer.render(scene, camera);
+        }
+        
+        function updateCycle() {
+            // Apply friction
+            cycleSpeed *= 0.95;
+            
+            // Move cycle based on speed
+            cycle.position.x += Math.sin(cycle.rotation.y) * cycleSpeed * cycleUpgrades.speed;
+            cycle.position.z += Math.cos(cycle.rotation.y) * cycleSpeed * cycleUpgrades.speed;
+            
+            // Update speed display
+            document.getElementById('speed').textContent = Math.abs(Math.round(cycleSpeed * 100 * cycleUpgrades.speed));
+            
+            // Keep cycle within bounds
+            const bound = 90;
+            if (cycle.position.x < -bound) cycle.position.x = -bound;
+            if (cycle.position.x > bound) cycle.position.x = bound;
+            if (cycle.position.z < -bound) cycle.position.z = -bound;
+            if (cycle.position.z > bound) cycle.position.z = bound;
+        }
+        
+        // Handle keyboard controls
+        const keys = {};
+        
+        window.addEventListener('keydown', (event) => {
+            keys[event.key] = true;
+            
+            // Handle special keys
+            if (event.key === 'e' || event.key === 'E') {
+                radarActive = !radarActive;
+                document.getElementById('radarDisplay').textContent = radarActive ? 'RADAR ON' : 'RADAR';
+            }
+            
+            if (event.key === 'u' || event.key === 'U') {
+                document.getElementById('upgradeShop').style.display = 'flex';
+            }
+            
+            if (event.key === 't' || event.key === 'T') {
+                toggleEnvironment();
+            }
+            
+            if (event.key === 'n' || event.key === 'N') {
+                toggleDayNight();
+            }
+            
+            if (event.key === ' ' && !event.repeat) {
+                // Jump action
+                const jumpHeight = 2 * cycleUpgrades.jump;
+                cycle.position.y += jumpHeight;
+                setTimeout(() => {
+                    cycle.position.y = 1;
+                }, 500);
+            }
+        });
+        
+        window.addEventListener('keyup', (event) => {
+            keys[event.key] = false;
+        });
+        
+        // Process continuous key presses
+        setInterval(() => {
+            if (!gameStarted) return;
+            
+            // Movement controls
+            if (keys['ArrowUp'] || keys['w'] || keys['W'] || mobileControls.forward) {
+                cycleSpeed = Math.min(cycleSpeed + 0.01, 0.3 * cycleUpgrades.speed);
+            }
+            if (keys['ArrowDown'] || keys['s'] || keys['S'] || mobileControls.backward) {
+                cycleSpeed = Math.max(cycleSpeed - 0.01, -0.15 * cycleUpgrades.speed);
+            }
+            if (keys['ArrowLeft'] || keys['a'] || keys['A'] || mobileControls.left) {
+                cycle.rotation.y += 0.05;
+            }
+            if (keys['ArrowRight'] || keys['d'] || keys['D'] || mobileControls.right) {
+                cycle.rotation.y -= 0.05;
+            }
+            if (keys['Shift'] || mobileControls.jump) {
+                // Boost
+                cycleSpeed *= 1.1;
+            }
+        }, 16);
+        
+        // Mobile controls
+        function setupMobileControls() {
+            isMobile = true;
+            document.getElementById('mobileControls').style.display = 'flex';
+            
+            // Touch event handlers for buttons
+            document.getElementById('jumpBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileControls.jump = true;
+            });
+            
+            document.getElementById('jumpBtn').addEventListener('touchend', (e) => {
+                e.preventDefault();
+                mobileControls.jump = false;
+            });
+            
+            document.getElementById('leftBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileControls.left = true;
+            });
+            
+            document.getElementById('leftBtn').addEventListener('touchend', (e) => {
+                e.preventDefault();
+                mobileControls.left = false;
+            });
+            
+            document.getElementById('rightBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                mobileControls.right = true;
+            });
+            
+            document.getElementById('rightBtn').addEventListener('touchend', (e) => {
+                e.preventDefault();
+                mobileControls.right = false;
+            });
+            
+            // Simple joystick implementation
+            const joystick = document.getElementById('joystick');
+            let joystickActive = false;
+            
+            joystick.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                joystickActive = true;
+                mobileControls.forward = true;
+            });
+            
+            joystick.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                joystickActive = false;
+                mobileControls.forward = false;
+                mobileControls.backward = false;
+            });
+            
+            joystick.addEventListener('touchmove', (e) => {
+                if (!joystickActive) return;
+                e.preventDefault();
+                
+                const touch = e.touches[0];
+                const rect = joystick.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                
+                const deltaX = touch.clientX - centerX;
+                const deltaY = touch.clientY - centerY;
+                
+                // Simple forward/backward based on Y position
+                if (deltaY < -20) {
+                    mobileControls.forward = true;
+                    mobileControls.backward = false;
+                } else if (deltaY > 20) {
+                    mobileControls.forward = false;
+                    mobileControls.backward = true;
+                } else {
+                    mobileControls.forward = false;
+                    mobileControls.backward = false;
+                }
+            });
+        }
+        
+        // Start game button
+        document.getElementById('startButton').addEventListener('click', () => {
+            document.getElementById('gameStart').style.display = 'none';
+            gameStarted = true;
+            playSound(sounds.background);
+        });
+        
+        // Instructions button
+        document.getElementById('instructionsButton').addEventListener('click', () => {
+            document.getElementById('gameStart').style.display = 'none';
+            document.getElementById('instructions').style.display = 'flex';
+        });
+        
+        // Back button from instructions
+        document.getElementById('backButton').addEventListener('click', () => {
+            document.getElementById('instructions').style.display = 'none';
+            document.getElementById('gameStart').style.display = 'flex';
+        });
+        
+        // Android/mobile button
+        document.getElementById('androidBtn').addEventListener('click', () => {
+            setupMobileControls();
+            document.getElementById('gameStart').style.display = 'none';
+            gameStarted = true;
+            playSound(sounds.background);
+        });
+        
+        // Continue button after level up
+        document.getElementById('continueLevel').addEventListener('click', () => {
+            document.getElementById('levelUpScreen').style.display = 'none';
+            victoryAnimationActive = false;
+        });
+        
+        // Next level button
+        document.getElementById('nextLevel').addEventListener('click', () => {
+            document.getElementById('victoryScreen').style.display = 'none';
+            victoryAnimationActive = false;
+            
+            // Clear fireworks
+            const fireworks = document.querySelectorAll('.firework');
+            fireworks.forEach(firework => {
+                if (firework.parentNode) {
+                    firework.parentNode.removeChild(firework);
+                }
+            });
+            
+            // Start next level
+            levelUp();
+            document.getElementById('levelUpScreen').style.display = 'none';
+        });
+        
+        // Environment toggle button
+        document.getElementById('environmentToggle').addEventListener('click', toggleEnvironment);
+        
+        // Audio toggle button
+        document.getElementById('audioToggle').addEventListener('click', toggleSound);
+        
+        // Upgrade shop buttons
+        document.getElementById('speedUpgrade').addEventListener('click', () => {
+            if (coins >= 50) {
+                coins -= 50;
+                cycleUpgrades.speed += 0.2;
+                document.getElementById('coins').textContent = coins;
+                document.getElementById('speedUpgrade').textContent = `Upgraded (${cycleUpgrades.speed.toFixed(1)}x)`;
+                document.getElementById('speedUpgrade').disabled = true;
+            }
+        });
+        
+        document.getElementById('radarUpgrade').addEventListener('click', () => {
+            if (coins >= 75) {
+                coins -= 75;
+                cycleUpgrades.radar += 0.5;
+                document.getElementById('coins').textContent = coins;
+                document.getElementById('radarUpgrade').textContent = `Upgraded (${cycleUpgrades.radar.toFixed(1)}x)`;
+                document.getElementById('radarUpgrade').disabled = true;
+            }
+        });
+        
+        document.getElementById('jumpUpgrade').addEventListener('click', () => {
+            if (coins >= 60) {
+                coins -= 60;
+                cycleUpgrades.jump += 0.5;
+                document.getElementById('coins').textContent = coins;
+                document.getElementById('jumpUpgrade').textContent = `Upgraded (${cycleUpgrades.jump.toFixed(1)}x)`;
+                document.getElementById('jumpUpgrade').disabled = true;
+            }
+        });
+        
+        document.getElementById('visionUpgrade').addEventListener('click', () => {
+            if (coins >= 100) {
+                coins -= 100;
+                cycleUpgrades.vision = true;
+                document.getElementById('coins').textContent = coins;
+                document.getElementById('visionUpgrade').textContent = 'Activated';
+                document.getElementById('visionUpgrade').disabled = true;
+            }
+        });
+        
+        document.getElementById('flightUpgrade').addEventListener('click', () => {
+            if (coins >= 200) {
+                coins -= 200;
+                cycleUpgrades.flight = true;
+                document.getElementById('coins').textContent = coins;
+                document.getElementById('flightUpgrade').textContent = 'Activated';
+                document.getElementById('flightUpgrade').disabled = true;
+            }
+        });
+        
+        document.getElementById('laserUpgrade').addEventListener('click', () => {
+            if (coins >= 150) {
+                coins -= 150;
+                cycleUpgrades.laser = true;
+                document.getElementById('coins').textContent = coins;
+                document.getElementById('laserUpgrade').textContent = 'Activated';
+                document.getElementById('laserUpgrade').disabled = true;
+            }
+        });
+        
+        document.getElementById('closeShop').addEventListener('click', () => {
+            document.getElementById('upgradeShop').style.display = 'none';
+        });
+        
+        // Initialize the game
+        init();
+    </script>
+</body>
+</html>
